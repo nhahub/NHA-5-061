@@ -1,0 +1,10 @@
+# Not our code / generated / not source
+.next/
+node_modules/
+src/generated/
+prisma/migrations/
+design/
+uploads/
+public/
+package-lock.json
+*.db

@@ -1,0 +1,10 @@
+# Keep LF line endings in the repo and on disk (Prettier and the tools expect LF).
+* text=auto eol=lf
+
+# Binary files: never touch their bytes.
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.db binary

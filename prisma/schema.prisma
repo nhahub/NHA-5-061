@@ -1,0 +1,189 @@
+// Food Rescue database schema.
+// After changing this file run: npx prisma migrate dev --name <what-changed>
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  donor
+  receiver
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+}
+
+enum DonationStatus {
+  available
+  reserved
+  completed
+  expired
+  removed // taken down by an admin (kept for history, hidden from browsing)
+}
+
+enum ReservationStatus {
+  pending
+  confirmed
+  completed
+  cancelled
+}
+
+// ---------- Tables ----------
+
+/// Everyone who uses the app: donors, receivers and admins.
+/// Users are never deleted (admins set status = suspended), so every relation
+/// to users uses onDelete: Restrict: the database refuses to delete a user who has data.
+model User {
+  id            Int        @id @default(autoincrement())
+  name          String
+  email         String     @unique
+  passwordHash  String
+  role          Role
+  status        UserStatus @default(active)
+  phone         String?
+  address       String?
+  lat           Float?
+  lng           Float?
+  ratingAverage Float      @default(0)
+  ratingCount   Int        @default(0)
+  createdAt     DateTime   @default(now())
+  /// When the email was confirmed with a code. Null = not verified yet (can log in, can't donate/reserve/rate).
+  emailVerifiedAt DateTime?
+  /// Goes up when the password is reset or changed; login tokens carry it, so older ones stop working.
+  sessionVersion  Int       @default(0)
+
+  donations       Donation[]
+  reservations    Reservation[]
+  reviewsWritten  Review[]       @relation("ReviewReviewer")
+  reviewsReceived Review[]       @relation("ReviewReviewee")
+  notifications   Notification[]
+  emailCodes      EmailCode[]
+
+  @@map("users")
+}
+
+/// One-time 6-digit codes sent by email ("verify" = confirm the email, "reset" = forgot password).
+/// Only a keyed hash of the code is stored. A code is used once, expires after 10 minutes,
+/// and stops working after 5 wrong tries.
+model EmailCode {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  purpose   String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("email_codes")
+}
+
+/// Rate limiting: one row per counted request (key = "action:email:x" or "action:ip:y").
+/// Old rows are deleted as new ones are counted.
+model RateLimitHit {
+  id        Int      @id @default(autoincrement())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+  @@map("rate_limit_hits")
+}
+
+/// Food offered by a donor.
+model Donation {
+  id          Int            @id @default(autoincrement())
+  donorId     Int
+  foodType    String
+  description String
+  quantity    Float
+  unit        String
+  /// Stored photo file name inside the uploads folder (e.g. "3f2b…c1.webp"), served by /api/uploads/[file]. Null = no photo.
+  imageFile   String?
+  expiryTime  DateTime
+  pickupStart DateTime
+  pickupEnd   DateTime
+  address     String
+  lat         Float
+  lng         Float
+  notes       String?
+  status      DonationStatus @default(available)
+  createdAt   DateTime       @default(now())
+
+  donor        User          @relation(fields: [donorId], references: [id], onDelete: Restrict)
+  reservations Reservation[]
+
+  @@index([donorId])
+  @@index([status])
+  @@map("donations")
+}
+
+/// A receiver asking to pick up a donation.
+model Reservation {
+  id          Int               @id @default(autoincrement())
+  donationId  Int
+  receiverId  Int
+  status      ReservationStatus @default(pending)
+  reservedAt  DateTime          @default(now())
+  completedAt DateTime?
+
+  donation Donation @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  receiver User     @relation(fields: [receiverId], references: [id], onDelete: Restrict)
+  reviews  Review[]
+
+  @@index([donationId])
+  @@index([receiverId])
+  @@map("reservations")
+}
+
+/// A rating (1-5) one user leaves for another after a reservation.
+/// The 1-5 rule is enforced by a CHECK constraint in the migration SQL.
+model Review {
+  id            Int      @id @default(autoincrement())
+  reservationId Int
+  reviewerId    Int
+  revieweeId    Int
+  rating        Int
+  comment       String?
+  createdAt     DateTime @default(now())
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  reviewer    User        @relation("ReviewReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewee    User        @relation("ReviewReviewee", fields: [revieweeId], references: [id], onDelete: Restrict)
+
+  @@unique([reservationId, reviewerId])
+  @@index([reviewerId])
+  @@index([revieweeId])
+  @@map("reviews")
+}
+
+/// Messages shown to a user inside the app.
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  message   String
+  type      String
+  link      String?
+  /// JSON with the values used to build the message in the reader's language (e.g. {"name":"…","qty":10}).
+  /// `message` keeps an English copy for logs/admin.
+  params    String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}

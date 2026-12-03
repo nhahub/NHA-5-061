@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/*
+  Design tokens (Tailwind v4), from the "Nile Harvest Reserve" design system (design/nile_harvest_reserve/DESIGN.md).
+  Every --color-* here becomes utilities like bg-primary, text-ink, border-mint.
+  Every --font-* here becomes utilities like font-heading, font-sans.
+*/
+@theme {
+  /* Brand colors */
+  --color-primary: #012d1d; /* deep forest green: main buttons, headings */
+  --color-forest: #1a4331; /* muted forest: hover, navigation */
+  --color-secondary: #3e6752; /* softer green for links and small accents */
+  --color-accent: #fdac6a; /* warm amber: the most important call to action */
+  --color-mint: #c6f0da; /* success, highlights */
+  --color-cream: #f9faf5; /* page background */
+  --color-surface: #f3f4ef; /* subtle fills, sidebar */
+  --color-surface-high: #e7e9e4; /* hover and active fills */
+  --color-danger: #93000a;
+
+  /* Supporting tones (from the design system palette) */
+  --color-accent-strong: #ffb77e; /* accent hover */
+  --color-accent-soft: #ffdcc3; /* amber badges */
+  --color-accent-ink: #9c5b23; /* amber text that stays readable on light backgrounds */
+  --color-mint-ink: #0f5b38; /* green text on mint badges */
+  --color-line: #e2e6de; /* borders and dividers */
+
+  /* Text colors */
+  --color-ink: #1a1c19; /* main text */
+  --color-muted: #414844; /* secondary text */
+  --color-subtle: #717973; /* hints, placeholders */
+
+  /* Fonts (loaded from @fontsource-variable in layout.tsx).
+     Cairo is the fallback for any Arabic letters typed by users on English pages. */
+  --font-heading: "Outfit Variable", "Cairo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Lexend Variable", "Cairo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Elevation: soft shadows tinted with the brand green (levels 1, 2 and 3 of the design system) */
+  --shadow-card: 0 4px 20px -2px rgb(1 45 29 / 0.04), 0 2px 6px -1px rgb(1 45 29 / 0.02);
+  --shadow-lift: 0 12px 32px -4px rgb(1 45 29 / 0.08), 0 4px 12px -2px rgb(1 45 29 / 0.03);
+  --shadow-modal: 0 24px 48px -8px rgb(1 45 29 / 0.12), 0 8px 16px -4px rgb(1 45 29 / 0.04);
+}
+
+/* Arabic pages use Cairo for both headings and body text, with taller lines for the diacritics. */
+:root[lang="ar"] {
+  --font-heading: "Cairo Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Cairo Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-cream font-sans text-ink;
+    text-rendering: optimizeLegibility;
+  }
+
+  :root[lang="ar"] body {
+    line-height: 1.7;
+  }
+
+  /* One clear keyboard focus style everywhere (mouse clicks don't show it). */
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+
+  /* Edge/IE draw their own "reveal password" and "clear" buttons; our fields have their own. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
+
+  ::selection {
+    background: var(--color-mint);
+    color: var(--color-primary);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+  }
+
+  /* Headings are tight in Outfit; Arabic (Cairo) needs more room. */
+  :root[lang="ar"] :is(h1, h2, h3) {
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+}
+
+@layer components {
+  /* Frosted glass for badges and panels that sit on top of photos. */
+  .glass {
+    background: rgb(255 255 255 / 0.75);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgb(255 255 255 / 0.4);
+  }
+  .glass-dark {
+    background: rgb(255 255 255 / 0.1);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgb(255 255 255 / 0.2);
+  }
+}
+
+/* Leaflet popups as soft cards (design system level 2 shadow). */
+.leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  box-shadow: var(--shadow-lift);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+}

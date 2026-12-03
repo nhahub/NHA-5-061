@@ -1,0 +1,9 @@
+{
+  // design/ is the Stitch export (reference only, ignored by git): don't check its Tailwind classes.
+  "tailwindCSS.files.exclude": ["**/.git/**", "**/node_modules/**", "**/.hg/**", "**/.svn/**", "**/design/**"],
+
+  // Format every file with Prettier when it is saved (same layout as `npm run format`).
+  // Needs the "Prettier - Code formatter" extension (see extensions.json).
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true
+}
